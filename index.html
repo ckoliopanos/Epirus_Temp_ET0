@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="el">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Χάρτες Ηπείρου — Θερμοκρασία Αέρα &amp; ET₀</title>
+  <title>Epirus Maps — Air Temperature &amp; ET₀</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -152,7 +152,7 @@
       display: flex;
     }
 
-    /* Δίπλα-δίπλα (2:1 αναλογία επειδή η θερμοκρασία έχει 3 πάνελ και το ET0 1 πάνελ) */
+    /* Side-by-side (2:1 ratio since temperature has 3 panels and ET0 has 1 panel) */
     .maps-grid {
       display: grid;
       grid-template-columns: minmax(0, 2.05fr) minmax(0, 1fr);
@@ -232,7 +232,7 @@
       width: 100%;
     }
 
-    /* Modal μεγέθυνσης */
+    /* Zoom modal */
     .lightbox {
       position: fixed;
       inset: 0;
@@ -282,60 +282,60 @@
 <body>
   <div class="container">
     <header>
-      <h1>Χάρτες Ηπείρου — Θερμοκρασία Αέρα &amp; Εξατμισοδιαπνοή (ET₀)</h1>
-      <p>Επιλέξτε ημερομηνία για προβολή των ημερήσιων χαρτών (κλικ σε εικόνα για μεγέθυνση)</p>
+      <h1>Epirus Maps — Air Temperature &amp; Evapotranspiration (ET₀)</h1>
+      <p>Select a date to view daily maps (click an image to enlarge)</p>
     </header>
 
-    <section class="controls" aria-label="Επιλογή ημερομηνίας">
+    <section class="controls" aria-label="Date selection">
       <div class="nav-group">
-        <button id="prevBtn" type="button" title="Προηγούμενη διαθέσιμη ημέρα (←)">◀ Προηγούμενη</button>
-        <input id="datePicker" type="date" aria-label="Ημερομηνία" />
-        <button id="nextBtn" type="button" title="Επόμενη διαθέσιμη ημέρα (→)">Επόμενη ▶</button>
-        <button id="latestBtn" type="button">Τελευταία</button>
+        <button id="prevBtn" type="button" title="Previous available day (←)">◀ Previous</button>
+        <input id="datePicker" type="date" aria-label="Date" />
+        <button id="nextBtn" type="button" title="Next available day (→)">Next ▶</button>
+        <button id="latestBtn" type="button">Latest</button>
       </div>
 
       <div class="meta-group">
-        <span id="greekDateLabel" class="date-badge">—</span>
+        <span id="dateBadgeLabel" class="date-badge">—</span>
         <span id="counterLabel"></span>
-        <button id="layoutBtn" type="button">Πάνω-Κάτω</button>
+        <button id="layoutBtn" type="button">Stacked</button>
       </div>
     </section>
 
     <div id="noticeBox" class="notice">
       <span id="noticeText"></span>
-      <button id="nearestBtn" class="primary" type="button">Μετάβαση στην πλησιέστερη</button>
+      <button id="nearestBtn" class="primary" type="button">Go to nearest</button>
     </div>
 
     <main id="mapsGrid" class="maps-grid">
       <article class="map-card">
         <div class="map-card-header">
-          <h2>Θερμοκρασία Αέρα</h2>
+          <h2>Air Temperature</h2>
           <span>Max / Min / Mean (°C)</span>
         </div>
         <div id="tempContainer" class="img-wrap">
-          <div class="missing">Φόρτωση...</div>
+          <div class="missing">Loading...</div>
         </div>
       </article>
 
       <article class="map-card">
         <div class="map-card-header">
-          <h2>Εξατμισοδιαπνοή (ET₀)</h2>
-          <span>mm / ημέρα</span>
+          <h2>Evapotranspiration (ET₀)</h2>
+          <span>mm / day</span>
         </div>
         <div id="et0Container" class="img-wrap">
-          <div class="missing">Φόρτωση...</div>
+          <div class="missing">Loading...</div>
         </div>
       </article>
     </main>
 
     <footer>
-      Χρησιμοποιήστε τα βελάκια ◀ / ▶ του πληκτρολογίου για γρήγορη αλλαγή ημέρας.
+      Use the ◀ / ▶ arrow keys on your keyboard to quickly switch days.
     </footer>
   </div>
 
   <div id="lightbox" class="lightbox" role="dialog" aria-modal="true">
-    <button id="lightboxClose" class="lightbox-close" type="button" aria-label="Κλείσιμο">&times;</button>
-    <img id="lightboxImg" src="" alt="Μεγέθυνση χάρτη" />
+    <button id="lightboxClose" class="lightbox-close" type="button" aria-label="Close">&times;</button>
+    <img id="lightboxImg" src="" alt="Enlarged map" />
   </div>
 
   <script src="manifest.js"></script>
@@ -348,7 +348,7 @@
       const latestBtn = document.getElementById("latestBtn");
       const layoutBtn = document.getElementById("layoutBtn");
       const mapsGrid = document.getElementById("mapsGrid");
-      const greekDateLabel = document.getElementById("greekDateLabel");
+      const dateBadgeLabel = document.getElementById("dateBadgeLabel");
       const counterLabel = document.getElementById("counterLabel");
       const noticeBox = document.getElementById("noticeBox");
       const noticeText = document.getElementById("noticeText");
@@ -361,10 +361,10 @@
 
       if (!data || !Array.isArray(data.dates) || data.dates.length === 0) {
         noticeBox.classList.add("show");
-        noticeText.textContent = "Δεν βρέθηκαν δεδομένα. Εκτελέστε πρώτα το 'python build_manifest.py' για να δημιουργηθεί το manifest.js.";
+        noticeText.textContent = "No data found. Run 'python build_manifest.py' first to generate manifest.js.";
         nearestBtn.style.display = "none";
-        tempContainer.innerHTML = '<div class="missing">Δεν υπάρχουν διαθέσιμοι χάρτες.</div>';
-        et0Container.innerHTML = '<div class="missing">Δεν υπάρχουν διαθέσιμοι χάρτες.</div>';
+        tempContainer.innerHTML = '<div class="missing">No maps available.</div>';
+        et0Container.innerHTML = '<div class="missing">No maps available.</div>';
         prevBtn.disabled = true;
         nextBtn.disabled = true;
         latestBtn.disabled = true;
@@ -380,10 +380,10 @@
       datePicker.min = dates[0];
       datePicker.max = dates[dates.length - 1];
 
-      function formatGreekDate(isoDate) {
+      function formatDisplayDate(isoDate) {
         const [y, m, d] = isoDate.split("-").map(Number);
         const dt = new Date(y, m - 1, d);
-        return new Intl.DateTimeFormat("el-GR", {
+        return new Intl.DateTimeFormat("en-GB", {
           weekday: "short",
           day: "numeric",
           month: "short",
@@ -408,7 +408,7 @@
       function renderImage(container, srcPath, altText) {
         container.innerHTML = "";
         if (!srcPath) {
-          container.innerHTML = '<div class="missing">Δεν υπάρχει διαθέσιμος χάρτης για αυτή την ημερομηνία.</div>';
+          container.innerHTML = '<div class="missing">No map available for this date.</div>';
           return;
         }
         const img = document.createElement("img");
@@ -421,18 +421,18 @@
           lightbox.classList.add("open");
         });
         img.addEventListener("error", () => {
-          container.innerHTML = '<div class="missing">Αποτυχία φόρτωσης εικόνας (' + srcPath + ').</div>';
+          container.innerHTML = '<div class="missing">Failed to load image (' + srcPath + ').</div>';
         });
         container.appendChild(img);
       }
 
       function showDate(isoDate, updateUrl = true) {
         datePicker.value = isoDate;
-        greekDateLabel.textContent = formatGreekDate(isoDate);
+        dateBadgeLabel.textContent = formatDisplayDate(isoDate);
 
         if (!dateIndexMap.has(isoDate)) {
           nearestAvailableDate = findNearestDate(isoDate);
-          noticeText.textContent = `Δεν υπάρχουν δεδομένα για ${isoDate}. Πλησιέστερη διαθέσιμη: ${nearestAvailableDate}.`;
+          noticeText.textContent = `No data available for ${isoDate}. Nearest available: ${nearestAvailableDate}.`;
           noticeBox.classList.add("show");
           counterLabel.textContent = `— / ${dates.length}`;
           renderImage(tempContainer, null, "");
@@ -447,8 +447,8 @@
         nextBtn.disabled = idx >= dates.length - 1;
 
         const rec = records[isoDate] || {};
-        renderImage(tempContainer, rec.temp, `Θερμοκρασία Αέρα ${isoDate}`);
-        renderImage(et0Container, rec.et0, `Εξατμισοδιαπνοή ET0 ${isoDate}`);
+        renderImage(tempContainer, rec.temp, `Air Temperature ${isoDate}`);
+        renderImage(et0Container, rec.et0, `Evapotranspiration ET0 ${isoDate}`);
 
         if (updateUrl) {
           const url = new URL(window.location);
@@ -457,7 +457,7 @@
         }
       }
 
-      // Εκδηλώσεις πλοήγησης
+      // Navigation events
       datePicker.addEventListener("change", () => {
         if (datePicker.value) showDate(datePicker.value);
       });
@@ -481,10 +481,10 @@
 
       layoutBtn.addEventListener("click", () => {
         const stacked = mapsGrid.classList.toggle("stacked");
-        layoutBtn.textContent = stacked ? "Δίπλα-Δίπλα" : "Πάνω-Κάτω";
+        layoutBtn.textContent = stacked ? "Side-by-Side" : "Stacked";
       });
 
-      // Πληκτρολόγιο (αριστερό/δεξί βέλος + Esc)
+      // Keyboard shortcuts (left/right arrows + Esc)
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
           lightbox.classList.remove("open");
@@ -500,7 +500,7 @@
         if (e.target === lightbox) lightbox.classList.remove("open");
       });
 
-      // Αρχική ημερομηνία (από ?date=... ή η τελευταία διαθέσιμη)
+      // Initial date (from ?date=... or latest available)
       const params = new URLSearchParams(window.location.search);
       const paramDate = params.get("date");
       const initialDate = paramDate && dateIndexMap.has(paramDate)
