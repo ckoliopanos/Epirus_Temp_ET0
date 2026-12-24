@@ -1,0 +1,5 @@
+*.tif
+*.tiff
+_ne_10m_admin_0_countries.geojson
+__pycache__/
+.ipynb_checkpoints/
