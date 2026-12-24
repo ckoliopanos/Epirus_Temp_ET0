@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Χάρτες Ηπείρου — Θερμοκρασία Αέρα &amp; ET₀</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --accent: #0f62fe;
+      --accent-hover: #0353e9;
+      --warn-bg: #fff8e1;
+      --warn-border: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 20px 18px 40px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    header h1 {
+      margin: 0 0 6px;
+      font-size: clamp(1.35rem, 2.4vw, 1.9rem);
+      font-weight: 700;
+    }
+
+    header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .controls {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      margin-bottom: 16px;
+    }
+
+    .nav-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+    }
+
+    button:hover:not(:disabled) {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    input[type="date"] {
+      padding: 7px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      color: var(--text);
+      background: #fff;
+    }
+
+    .meta-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .date-badge {
+      background: #eef2ff;
+      color: #1e40af;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+    }
+
+    .notice {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: #78350f;
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .notice.show {
+      display: flex;
+    }
+
+    /* Δίπλα-δίπλα (2:1 αναλογία επειδή η θερμοκρασία έχει 3 πάνελ και το ET0 1 πάνελ) */
+    .maps-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 2.05fr) minmax(0, 1fr);
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .maps-grid.stacked {
+      grid-template-columns: 1fr;
+    }
+
+    @media (max-width: 960px) {
+      .maps-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .map-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+
+    .map-card-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .map-card-header h2 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .map-card-header span {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .img-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 240px;
+      background: #ffffff;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .img-wrap img {
+      max-width: 100%;
+      max-height: 68vh;
+      width: auto;
+      height: auto;
+      display: block;
+      cursor: zoom-in;
+      border-radius: 4px;
+    }
+
+    .missing {
+      color: var(--muted);
+      font-size: 0.95rem;
+      text-align: center;
+      padding: 30px 16px;
+      border: 1px dashed #cbd5e1;
+      border-radius: 8px;
+      width: 100%;
+    }
+
+    /* Modal μεγέθυνσης */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.88);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 1000;
+    }
+
+    .lightbox.open {
+      display: flex;
+    }
+
+    .lightbox img {
+      max-width: 96vw;
+      max-height: 92vh;
+      border-radius: 8px;
+      background: #fff;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+
+    .lightbox-close {
+      position: fixed;
+      top: 16px;
+      right: 20px;
+      background: rgba(255, 255, 255, 0.92);
+      color: #0f172a;
+      border: none;
+      border-radius: 999px;
+      width: 40px;
+      height: 40px;
+      font-size: 1.4rem;
+      line-height: 1;
+      padding: 0;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.82rem;
+      margin-top: 24px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Χάρτες Ηπείρου — Θερμοκρασία Αέρα &amp; Εξατμισοδιαπνοή (ET₀)</h1>
+      <p>Επιλέξτε ημερομηνία για προβολή των ημερήσιων χαρτών (κλικ σε εικόνα για μεγέθυνση)</p>
+    </header>
+
+    <section class="controls" aria-label="Επιλογή ημερομηνίας">
+      <div class="nav-group">
+        <button id="prevBtn" type="button" title="Προηγούμενη διαθέσιμη ημέρα (←)">◀ Προηγούμενη</button>
+        <input id="datePicker" type="date" aria-label="Ημερομηνία" />
+        <button id="nextBtn" type="button" title="Επόμενη διαθέσιμη ημέρα (→)">Επόμενη ▶</button>
+        <button id="latestBtn" type="button">Τελευταία</button>
+      </div>
+
+      <div class="meta-group">
+        <span id="greekDateLabel" class="date-badge">—</span>
+        <span id="counterLabel"></span>
+        <button id="layoutBtn" type="button">Πάνω-Κάτω</button>
+      </div>
+    </section>
+
+    <div id="noticeBox" class="notice">
+      <span id="noticeText"></span>
+      <button id="nearestBtn" class="primary" type="button">Μετάβαση στην πλησιέστερη</button>
+    </div>
+
+    <main id="mapsGrid" class="maps-grid">
+      <article class="map-card">
+        <div class="map-card-header">
+          <h2>Θερμοκρασία Αέρα</h2>
+          <span>Max / Min / Mean (°C)</span>
+        </div>
+        <div id="tempContainer" class="img-wrap">
+          <div class="missing">Φόρτωση...</div>
+        </div>
+      </article>
+
+      <article class="map-card">
+        <div class="map-card-header">
+          <h2>Εξατμισοδιαπνοή (ET₀)</h2>
+          <span>mm / ημέρα</span>
+        </div>
+        <div id="et0Container" class="img-wrap">
+          <div class="missing">Φόρτωση...</div>
+        </div>
+      </article>
+    </main>
+
+    <footer>
+      Χρησιμοποιήστε τα βελάκια ◀ / ▶ του πληκτρολογίου για γρήγορη αλλαγή ημέρας.
+    </footer>
+  </div>
+
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true">
+    <button id="lightboxClose" class="lightbox-close" type="button" aria-label="Κλείσιμο">&times;</button>
+    <img id="lightboxImg" src="" alt="Μεγέθυνση χάρτη" />
+  </div>
+
+  <script src="manifest.js"></script>
+  <script>
+    (function () {
+      const data = window.MAPS_DATA;
+      const datePicker = document.getElementById("datePicker");
+      const prevBtn = document.getElementById("prevBtn");
+      const nextBtn = document.getElementById("nextBtn");
+      const latestBtn = document.getElementById("latestBtn");
+      const layoutBtn = document.getElementById("layoutBtn");
+      const mapsGrid = document.getElementById("mapsGrid");
+      const greekDateLabel = document.getElementById("greekDateLabel");
+      const counterLabel = document.getElementById("counterLabel");
+      const noticeBox = document.getElementById("noticeBox");
+      const noticeText = document.getElementById("noticeText");
+      const nearestBtn = document.getElementById("nearestBtn");
+      const tempContainer = document.getElementById("tempContainer");
+      const et0Container = document.getElementById("et0Container");
+      const lightbox = document.getElementById("lightbox");
+      const lightboxImg = document.getElementById("lightboxImg");
+      const lightboxClose = document.getElementById("lightboxClose");
+
+      if (!data || !Array.isArray(data.dates) || data.dates.length === 0) {
+        noticeBox.classList.add("show");
+        noticeText.textContent = "Δεν βρέθηκαν δεδομένα. Εκτελέστε πρώτα το 'python build_manifest.py' για να δημιουργηθεί το manifest.js.";
+        nearestBtn.style.display = "none";
+        tempContainer.innerHTML = '<div class="missing">Δεν υπάρχουν διαθέσιμοι χάρτες.</div>';
+        et0Container.innerHTML = '<div class="missing">Δεν υπάρχουν διαθέσιμοι χάρτες.</div>';
+        prevBtn.disabled = true;
+        nextBtn.disabled = true;
+        latestBtn.disabled = true;
+        datePicker.disabled = true;
+        return;
+      }
+
+      const dates = data.dates;
+      const records = data.records;
+      const dateIndexMap = new Map(dates.map((d, idx) => [d, idx]));
+      let nearestAvailableDate = dates[dates.length - 1];
+
+      datePicker.min = dates[0];
+      datePicker.max = dates[dates.length - 1];
+
+      function formatGreekDate(isoDate) {
+        const [y, m, d] = isoDate.split("-").map(Number);
+        const dt = new Date(y, m - 1, d);
+        return new Intl.DateTimeFormat("el-GR", {
+          weekday: "short",
+          day: "numeric",
+          month: "short",
+          year: "numeric"
+        }).format(dt);
+      }
+
+      function findNearestDate(targetIso) {
+        const t = Date.parse(targetIso);
+        let best = dates[0];
+        let bestDiff = Math.abs(Date.parse(best) - t);
+        for (const d of dates) {
+          const diff = Math.abs(Date.parse(d) - t);
+          if (diff < bestDiff) {
+            bestDiff = diff;
+            best = d;
+          }
+        }
+        return best;
+      }
+
+      function renderImage(container, srcPath, altText) {
+        container.innerHTML = "";
+        if (!srcPath) {
+          container.innerHTML = '<div class="missing">Δεν υπάρχει διαθέσιμος χάρτης για αυτή την ημερομηνία.</div>';
+          return;
+        }
+        const img = document.createElement("img");
+        img.src = srcPath;
+        img.alt = altText;
+        img.loading = "eager";
+        img.addEventListener("click", () => {
+          lightboxImg.src = srcPath;
+          lightboxImg.alt = altText;
+          lightbox.classList.add("open");
+        });
+        img.addEventListener("error", () => {
+          container.innerHTML = '<div class="missing">Αποτυχία φόρτωσης εικόνας (' + srcPath + ').</div>';
+        });
+        container.appendChild(img);
+      }
+
+      function showDate(isoDate, updateUrl = true) {
+        datePicker.value = isoDate;
+        greekDateLabel.textContent = formatGreekDate(isoDate);
+
+        if (!dateIndexMap.has(isoDate)) {
+          nearestAvailableDate = findNearestDate(isoDate);
+          noticeText.textContent = `Δεν υπάρχουν δεδομένα για ${isoDate}. Πλησιέστερη διαθέσιμη: ${nearestAvailableDate}.`;
+          noticeBox.classList.add("show");
+          counterLabel.textContent = `— / ${dates.length}`;
+          renderImage(tempContainer, null, "");
+          renderImage(et0Container, null, "");
+          return;
+        }
+
+        noticeBox.classList.remove("show");
+        const idx = dateIndexMap.get(isoDate);
+        counterLabel.textContent = `${idx + 1} / ${dates.length}`;
+        prevBtn.disabled = idx <= 0;
+        nextBtn.disabled = idx >= dates.length - 1;
+
+        const rec = records[isoDate] || {};
+        renderImage(tempContainer, rec.temp, `Θερμοκρασία Αέρα ${isoDate}`);
+        renderImage(et0Container, rec.et0, `Εξατμισοδιαπνοή ET0 ${isoDate}`);
+
+        if (updateUrl) {
+          const url = new URL(window.location);
+          url.searchParams.set("date", isoDate);
+          history.replaceState(null, "", url);
+        }
+      }
+
+      // Εκδηλώσεις πλοήγησης
+      datePicker.addEventListener("change", () => {
+        if (datePicker.value) showDate(datePicker.value);
+      });
+
+      prevBtn.addEventListener("click", () => {
+        const idx = dateIndexMap.has(datePicker.value)
+          ? dateIndexMap.get(datePicker.value)
+          : dateIndexMap.get(findNearestDate(datePicker.value));
+        if (idx > 0) showDate(dates[idx - 1]);
+      });
+
+      nextBtn.addEventListener("click", () => {
+        const idx = dateIndexMap.has(datePicker.value)
+          ? dateIndexMap.get(datePicker.value)
+          : dateIndexMap.get(findNearestDate(datePicker.value));
+        if (idx < dates.length - 1) showDate(dates[idx + 1]);
+      });
+
+      latestBtn.addEventListener("click", () => showDate(dates[dates.length - 1]));
+      nearestBtn.addEventListener("click", () => showDate(nearestAvailableDate));
+
+      layoutBtn.addEventListener("click", () => {
+        const stacked = mapsGrid.classList.toggle("stacked");
+        layoutBtn.textContent = stacked ? "Δίπλα-Δίπλα" : "Πάνω-Κάτω";
+      });
+
+      // Πληκτρολόγιο (αριστερό/δεξί βέλος + Esc)
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          lightbox.classList.remove("open");
+          return;
+        }
+        if (document.activeElement === datePicker) return;
+        if (e.key === "ArrowLeft" && !prevBtn.disabled) prevBtn.click();
+        if (e.key === "ArrowRight" && !nextBtn.disabled) nextBtn.click();
+      });
+
+      lightboxClose.addEventListener("click", () => lightbox.classList.remove("open"));
+      lightbox.addEventListener("click", (e) => {
+        if (e.target === lightbox) lightbox.classList.remove("open");
+      });
+
+      // Αρχική ημερομηνία (από ?date=... ή η τελευταία διαθέσιμη)
+      const params = new URLSearchParams(window.location.search);
+      const paramDate = params.get("date");
+      const initialDate = paramDate && dateIndexMap.has(paramDate)
+        ? paramDate
+        : dates[dates.length - 1];
+      showDate(initialDate, false);
+    })();
+  </script>
+</body>
+</html>
